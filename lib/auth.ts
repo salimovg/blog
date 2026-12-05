@@ -1,9 +1,10 @@
 import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { connectDB } from "./db";
 import { UserSchema } from "@/models/User";
 
-type UserPayload = {
+export type UserPayload = {
   id: string;
   email: string;
   username: string;
@@ -37,6 +38,8 @@ export async function clearLoginCookies() {
 }
 
 export async function getCurrentUser() {
+  await connection();
+
   const cookieStore = await cookies();
   const token = cookieStore.get("token")?.value;
 
@@ -48,14 +51,15 @@ export async function getCurrentUser() {
       throw new Error("SECRET environment variable is required");
     }
 
-    const user = jwt.verify(token, secret) as UserPayload;
+    const payload = jwt.verify(token, secret) as UserPayload;
     await connectDB();
-    const foundeUser = await UserSchema.findById(user.id);
+    const foundUser = await UserSchema.findById(payload.id);
 
-    if (!foundeUser) return null;
+    if (!foundUser) return null;
 
-    return foundeUser;
-  } catch {
+    return foundUser;
+  } catch (error) {
+    console.error("getCurrentUser error:", error);
     return null;
   }
 }

@@ -1,31 +1,31 @@
+﻿import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { PostSchema } from "@/models/post";
-import { NextRequest, NextResponse } from "next/server";
 
-export async function GET(req: NextRequest) {
-  await connectDB();
-
-  const posts = await PostSchema.find();
-  return NextResponse.json(posts);
-}
-
-export async function POST(req: NextRequest) {
+export async function POST(req: Request) {
   const user = await getCurrentUser();
-
   if (!user) {
-    return NextResponse.json({ message: "Avval tizimga kiring" });
+    return NextResponse.json(
+      { message: "Avval tizimga kiring" },
+      { status: 401 },
+    );
   }
 
-  const { title, text } = await req.json();
-
-  if (!title || !text) {
+  const { title, content } = await req.json();
+  if (!title?.trim() || !content?.trim()) {
     return NextResponse.json(
-      { message: "Barcha maydonlar kiritilishi shart" },
+      { message: "Sarlavha va matn kerak" },
       { status: 400 },
     );
   }
-  await PostSchema.create({ title, text, author: user._id });
 
-  return NextResponse.json({ message: "Maqola yaratildi" });
+  await connectDB();
+  const post = await PostSchema.create({
+    title,
+    text: content,
+    author: user._id,
+  });
+
+  return NextResponse.json(post, { status: 201 });
 }

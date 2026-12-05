@@ -2,7 +2,7 @@ import { connectDB } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { UserSchema } from "@/models/User";
-import { sentCode } from "@/lib/mail";
+import { sendCode } from "@/lib/mail";
 
 export async function POST(req: NextRequest) {
   const { email, password } = await req.json();
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     foundUser.otp = randomCode;
     foundUser.otpTime = Date.now() + 190000;
     await foundUser.save();
-    await sentCode(email, randomCode);
+    await sendCode(email, randomCode);
     return NextResponse.json({
       message: "Emailingizga tasdiqlash kodi yuborildi.",
     });
